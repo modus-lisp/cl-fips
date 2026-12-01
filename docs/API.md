@@ -22,7 +22,7 @@ A running node: sockets, a clock, dialling and redialling.
 | `(load-or-create-identity path)` | `(values keypair created-p)`; writes an nsec file (0600) and `path.pub` if absent. |
 | `(write-identity path keypair)` | Write a key file and its `.pub`. |
 | `(format-event event)` | One line describing an event. |
-| `(main args)` | The command line behind `scripts/cl-fips-node`. |
+| `(main args)` | The command line behind `bin/cl-fips-node`. |
 
 The daemon adds its own events to the node's: `(:started npub udp-port tcp-port)`,
 `(:peer-up who transport)`, `(:peer-down who reason)`,

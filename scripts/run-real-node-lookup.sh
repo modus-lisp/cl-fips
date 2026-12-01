@@ -26,8 +26,8 @@ if [ -z "${FIPS_BIN:-}" ] || [ ! -x "${FIPS_BIN:-}" ]; then
 fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-lookup.XXXXXX)
-NODE="$HERE/scripts/cl-fips-node"
-LISP="sbcl --script $HERE/test/daemon-real-node.lisp"
+NODE="$HERE/bin/cl-fips-node"
+RUN="${LISP:-sbcl} --script $HERE/test/daemon-real-node.lisp"
 ECHO_BIN="${ECHO_BIN:-$(dirname "$FIPS_BIN")/examples/native-echo}"
 SEND_BIN="${SEND_BIN:-$(dirname "$FIPS_BIN")/examples/native-send}"
 free_udp() { python3 -I -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
@@ -84,7 +84,7 @@ i=0; until grep -q "accepting on port" "$DIR/echo.log" 2>/dev/null || [ $i -ge 5
 sleep 3                                  # B and C link to A and the tree settles
 
 echo "== Lisp -> A -> B by lookup, and C -> A -> Lisp by lookup (${SECS}s)"
-timeout $((SECS + 60)) $LISP "$DIR/lisp.conf" "$(cat "$DIR/b.pub")" "$SECS" > "$DIR/lisp.log" 2>&1 & PIDL=$!
+timeout $((SECS + 60)) $RUN "$DIR/lisp.conf" "$(cat "$DIR/b.pub")" "$SECS" > "$DIR/lisp.log" 2>&1 & PIDL=$!
 # C's flow to the daemon, once the daemon has linked to A and announced itself
 ( i=0; until grep -q "peer-up" "$DIR/lisp.log" 2>/dev/null || [ $i -ge 300 ]; do sleep 0.2; i=$((i+1)); done
   sleep 5

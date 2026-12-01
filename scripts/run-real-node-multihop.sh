@@ -17,13 +17,13 @@ if [ -z "${FIPS_BIN:-}" ] || [ ! -x "${FIPS_BIN:-}" ]; then
 fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-multihop.XXXXXX)
-LISP="sbcl --script $HERE/test/real-node-test.lisp"
+RUN="${LISP:-sbcl} --script $HERE/test/real-node-test.lisp"
 ECHO_BIN="${ECHO_BIN:-$(dirname "$FIPS_BIN")/examples/native-echo}"
 free_port() { python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
 fail=0
 
-$LISP keygen "$DIR" || { echo "FAIL: keygen A"; exit 1; }
-mkdir -p "$DIR/b" && $LISP keygen "$DIR/b" || { echo "FAIL: keygen B"; exit 1; }
+$RUN keygen "$DIR" || { echo "FAIL: keygen A"; exit 1; }
+mkdir -p "$DIR/b" && $RUN keygen "$DIR/b" || { echo "FAIL: keygen B"; exit 1; }
 PA=$(free_port); PB=$(free_port)
 
 # node A: the relay.  No peers configured: it accepts B and Lisp inbound.
@@ -88,7 +88,7 @@ sleep 5
 
 echo "== Lisp -> A -> B (${SECS}s)"
 CL_FIPS_FSP_PEER_DIR="$DIR/b" CL_FIPS_NODE_SEND=off timeout $((SECS + 60)) \
-  $LISP dial "$DIR" "$PA" "$SECS" > "$DIR/lisp.log" 2>&1 || fail=1
+  $RUN dial "$DIR" "$PA" "$SECS" > "$DIR/lisp.log" 2>&1 || fail=1
 sleep 1
 kill $EP $PBID $PAID 2>/dev/null; wait 2>/dev/null
 

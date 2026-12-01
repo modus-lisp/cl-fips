@@ -3,7 +3,7 @@
 ;;;; Driven by scripts/run-real-node-udp.sh, which writes both configs, starts the
 ;;;; upstream node and its native-echo, and greps the node's log.  The Lisp half:
 ;;;;
-;;;;   sbcl --script test/daemon-real-node.lisp CONFIG NODE-NPUB SECS
+;;;;   $LISP --script test/daemon-real-node.lisp CONFIG NODE-NPUB SECS
 ;;;;
 ;;;; Runs the daemon CONFIG describes.  Once a link is up it sends a probe to the
 ;;;; node's port 4600 (native-echo) every 2 s, from our port 4601, each probe

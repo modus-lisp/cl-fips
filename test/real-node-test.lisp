@@ -1,9 +1,9 @@
 ;;;; real-node-test.lisp -- cl-fips against a REAL upstream `fips` node over TCP.
 ;;;;
-;;;; Not part of run-tests.sh: it needs the upstream daemon (jmcorgan/fips @
+;;;; Not part of bin/test: it needs the upstream daemon (jmcorgan/fips @
 ;;;; 57bc510, built with cargo).  Driven by scripts/run-real-node.sh, which
 ;;;; writes the node's YAML, starts and stops the node, and greps its log.  This
-;;;; file is the Lisp half, run as `sbcl --script test/real-node-test.lisp MODE DIR ...`:
+;;;; file is the Lisp half, run as `$LISP --script test/real-node-test.lisp MODE DIR ...`:
 ;;;;
 ;;;;   keygen DIR            write DIR/node.key and DIR/lisp.key (secret hex, then
 ;;;;                         compressed public hex) and DIR/lisp.npub, DIR/node.addr

@@ -27,7 +27,7 @@ if [ -z "${FIPS_BIN:-}" ] || [ ! -x "${FIPS_BIN:-}" ]; then
 fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-real-node.XXXXXX)
-LISP="sbcl --script $HERE/test/real-node-test.lisp"
+RUN="${LISP:-sbcl} --script $HERE/test/real-node-test.lisp"
 free_port() { python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
 fail=0
 
@@ -145,7 +145,7 @@ start_echo() {  # $1 arm; after the node's native API socket exists
   i=0; until grep -q "accepting on port" "$DIR/echo-$1.log" 2>/dev/null || [ $i -ge 50 ]; do sleep 0.2; i=$((i+1)); done
 }
 
-$LISP keygen "$DIR" || { echo "FAIL: keygen"; exit 1; }
+$RUN keygen "$DIR" || { echo "FAIL: keygen"; exit 1; }
 
 # --- dial: Lisp initiator -> node -------------------------------------------------
 P=$(free_port)
@@ -163,7 +163,7 @@ if [ -x "$SEND_BIN" ] && [ "${CL_FIPS_NODE_SEND:-on}" != "off" ]; then
     "$SEND_BIN" "$DIR/api.sock" "$(cat "$DIR/lisp.npub")" 4700 "from-node-hello" > "$DIR/send.log" 2>&1 ) &
 fi
 echo "== dial (node on 127.0.0.1:$P)"
-timeout $((SECS + 60)) $LISP dial "$DIR" "$P" "$SECS" > "$DIR/lisp-dial.log" 2>&1 || fail=1
+timeout $((SECS + 60)) $RUN dial "$DIR" "$P" "$SECS" > "$DIR/lisp-dial.log" 2>&1 || fail=1
 sleep 1; kill $NP 2>/dev/null; wait $NP 2>/dev/null; [ -n "$EP" ] && kill $EP 2>/dev/null; EP=""
 grep -E "HANDSHAKE|msg_types|remote static|PASS|FAIL" "$DIR/lisp-dial.log" | sed 's/^/  /'
 check_echo "$DIR/lisp-dial.log"
@@ -177,7 +177,7 @@ check_node_log dial "$DIR/node-dial.log"
 # --- accept: node initiator -> Lisp ------------------------------------------------
 P=$(free_port); LP=$(free_port)
 node_yaml "$DIR/accept.yaml" "$P" "$LP"
-timeout $((SECS + 120)) $LISP accept "$DIR" "$LP" "$SECS" > "$DIR/lisp-accept.log" 2>&1 &
+timeout $((SECS + 120)) $RUN accept "$DIR" "$LP" "$SECS" > "$DIR/lisp-accept.log" 2>&1 &
 AP=$!
 i=0; until grep -q LISTENING "$DIR/lisp-accept.log" || [ $i -ge 300 ]; do sleep 0.2; i=$((i+1)); done
 echo "== accept (Lisp on 127.0.0.1:$LP)"
@@ -205,7 +205,7 @@ NP=$!
 i=0; until grep -q "TCP accept loop starting" "$DIR/node-control.log" || [ $i -ge 50 ]; do sleep 0.2; i=$((i+1)); done
 start_echo control
 echo "== control: dial with ReceiverReports off (CL_FIPS_REPORTS=no-rr, ${CSECS}s)"
-CL_FIPS_REPORTS=no-rr timeout $((CSECS + 60)) $LISP dial "$DIR" "$P" "$CSECS" > "$DIR/lisp-control.log" 2>&1
+CL_FIPS_REPORTS=no-rr timeout $((CSECS + 60)) $RUN dial "$DIR" "$P" "$CSECS" > "$DIR/lisp-control.log" 2>&1
 sleep 1; kill $NP 2>/dev/null; wait $NP 2>/dev/null; [ -n "$EP" ] && kill $EP 2>/dev/null; EP=""
 grep -E "REPORTS|HANDSHAKE|PASS|FAIL" "$DIR/lisp-control.log" | sed 's/^/  /'
 crr=$(grep -c "Processed ReceiverReport" "$DIR/node-control.log")

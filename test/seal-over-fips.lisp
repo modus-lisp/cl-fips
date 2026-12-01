@@ -1,7 +1,7 @@
 ;;;; seal-over-fips.lisp -- seal fetches an https URL whose bytes travel over FIPS.
 ;;;;
-;;;;   sbcl --script test/seal-over-fips.lisp gateway CONFIG ALLOW-NPUB
-;;;;   sbcl --script test/seal-over-fips.lisp client  CONFIG GATEWAY-NPUB URL [EXPECT]
+;;;;   $LISP --script test/seal-over-fips.lisp gateway CONFIG ALLOW-NPUB
+;;;;   $LISP --script test/seal-over-fips.lisp client  CONFIG GATEWAY-NPUB URL [EXPECT]
 ;;;;
 ;;;; gateway: a cl-fips node that opens TCP connections for ALLOW-NPUB.
 ;;;; client:  a cl-fips node in a thread, registered as cl-transport's :fips backend;

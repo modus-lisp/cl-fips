@@ -18,13 +18,13 @@ if [ -z "${FIPS_BIN:-}" ] || [ ! -x "${FIPS_BIN:-}" ]; then
 fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-transit.XXXXXX)
-LISP="sbcl --script $HERE/test/real-node-test.lisp"
+RUN="${LISP:-sbcl} --script $HERE/test/real-node-test.lisp"
 ECHO_BIN="${ECHO_BIN:-$(dirname "$FIPS_BIN")/examples/native-echo}"
 SEND_BIN="${SEND_BIN:-$(dirname "$FIPS_BIN")/examples/native-send}"
 free_port() { python3 -I -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
 fail=0
 
-$LISP keygen-root "$DIR" || { echo "FAIL: keygen-root"; exit 1; }
+$RUN keygen-root "$DIR" || { echo "FAIL: keygen-root"; exit 1; }
 PA=$(free_port); PL=$(free_port); PB=$(free_port)
 
 cat > "$DIR/a.yaml" <<YAML
@@ -76,7 +76,7 @@ PAID=$!
 i=0; until grep -q "TCP accept loop starting" "$DIR/node-a.log" || [ $i -ge 50 ]; do sleep 0.2; i=$((i+1)); done
 
 # Lisp: dials A, then listens for B
-$LISP transit "$DIR" "$PA" "$PL" "$SECS" > "$DIR/lisp-transit.log" 2>&1 &
+$RUN transit "$DIR" "$PA" "$PL" "$SECS" > "$DIR/lisp-transit.log" 2>&1 &
 LPID=$!
 i=0; until grep -q "LISTENING" "$DIR/lisp-transit.log" 2>/dev/null || [ $i -ge 150 ]; do sleep 0.2; i=$((i+1)); done
 

@@ -25,7 +25,7 @@
 set -u
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-conditioned.XXXXXX)
-NODE="$HERE/scripts/cl-fips-node"
+NODE="$HERE/bin/cl-fips-node"
 PROXY="python3 -I $HERE/scripts/netem-proxy.py"
 ECHO_BIN="${ECHO_BIN:-$(dirname "${FIPS_BIN:-/nonexistent}")/examples/native-echo}"
 free_udp() { python3 -I -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
@@ -94,7 +94,7 @@ EOF
 (:identity (:key-file "$DIR/lisp.key") :udp (:bind "127.0.0.1:0")
  :peers ((:npub "$(cat "$DIR/node.pub")" :transport :udp :addr "127.0.0.1:$(cat "$P/echo-proxy.port")")))
 EOF
-    timeout 200 sbcl --script "$HERE/test/daemon-real-node.lisp" "$P/lisp.conf" "$(cat "$DIR/node.pub")" "${ECHO_SECS:-60}" \
+    timeout 200 "${LISP:-sbcl}" --script "$HERE/test/daemon-real-node.lisp" "$P/lisp.conf" "$(cat "$DIR/node.pub")" "${ECHO_SECS:-60}" \
       > "$P/echo-lisp.log" 2>&1
     erc=$?
     kill $PROXY_PID $EPID $NPID 2>/dev/null; wait $PROXY_PID $EPID $NPID 2>/dev/null
@@ -116,14 +116,14 @@ $prof echo $r ($res)"
   cat > "$P/gw.conf" <<EOF
 (:identity (:key-file "$DIR/gw.key") :udp (:bind "127.0.0.1:$GPORT"))
 EOF
-  sbcl --script "$HERE/test/seal-over-fips.lisp" gateway "$P/gw.conf" "$(cat "$DIR/client.pub")" > "$P/gw.log" 2>&1 & GWPID=$!
+  "${LISP:-sbcl}" --script "$HERE/test/seal-over-fips.lisp" gateway "$P/gw.conf" "$(cat "$DIR/client.pub")" > "$P/gw.log" 2>&1 & GWPID=$!
   i=0; until grep -q GATEWAY "$P/gw.log" 2>/dev/null || [ $i -ge 300 ]; do sleep 0.2; i=$((i+1)); done
   start_proxy "$prof" "$GPORT" "$P/stream-proxy.port" "$P/stream-proxy.log"
   cat > "$P/client.conf" <<EOF
 (:identity (:key-file "$DIR/client.key") :udp (:bind "127.0.0.1:0")
  :peers ((:npub "$(cat "$DIR/gw.pub")" :transport :udp :addr "127.0.0.1:$(cat "$P/stream-proxy.port")")))
 EOF
-  timeout "${STREAM_TIMEOUT:-600}" sbcl --script "$HERE/test/seal-over-fips.lisp" client "$P/client.conf" "$(cat "$DIR/gw.pub")" \
+  timeout "${STREAM_TIMEOUT:-600}" "${LISP:-sbcl}" --script "$HERE/test/seal-over-fips.lisp" client "$P/client.conf" "$(cat "$DIR/gw.pub")" \
     "http://127.0.0.1:$HTTP_PORT/blob" "sha256:$SHA" > "$P/stream-client.log" 2>&1
   src=$?
   kill $PROXY_PID $GWPID 2>/dev/null; wait $PROXY_PID $GWPID 2>/dev/null
@@ -141,7 +141,7 @@ $prof stream $r (${line:-rc=$src})"
       --port-file "$P/mesh-proxy.port" 2> "$P/mesh-proxy.log" &
     PROXY_PID=$!
     i=0; until [ -s "$P/mesh-proxy.port" ] || [ $i -ge 50 ]; do sleep 0.1; i=$((i+1)); done
-    MESH_PEER_ADDR="127.0.0.1:$(cat "$P/mesh-proxy.port")" timeout 300 sbcl --script "$HERE/test/mesh-banner.lisp" \
+    MESH_PEER_ADDR="127.0.0.1:$(cat "$P/mesh-proxy.port")" timeout 300 "${LISP:-sbcl}" --script "$HERE/test/mesh-banner.lisp" \
       > "$P/mesh.log" 2>&1
     mrc=$?
     kill $PROXY_PID 2>/dev/null; wait $PROXY_PID 2>/dev/null

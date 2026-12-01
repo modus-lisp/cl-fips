@@ -16,9 +16,16 @@ constant-time guarantees hold only on SBCL (see [Not implemented](#not-implement
 
 ```sh
 mkdir -p ~/.cl-fips
-scripts/cl-fips-node keygen ~/.cl-fips/fips.key     # prints your npub
-scripts/cl-fips-node run ~/.cl-fips/node.conf
+bin/cl-fips-node keygen ~/.cl-fips/fips.key     # prints your npub
+bin/cl-fips-node run ~/.cl-fips/node.conf
+bin/cl-fips-node npub ~/.cl-fips/fips.key        # print the npub again
+bin/cl-fips-node --help
 ```
+
+`bin/cl-fips-node` is a Lisp file: its first line runs it on `$LISP` (default `sbcl`),
+and a running image can `LOAD` it, or call `(cl-fips.daemon:main '("run" "node.conf"))`,
+which returns the exit code. It finds natrium, secp256k1-fast and cl-transport beside
+this repo (a workspace checkout). `scripts/cl-fips-node`, the old path, still works.
 
 with `~/.cl-fips/node.conf`:
 
@@ -164,6 +171,7 @@ Not yet: IPv6 for anything but TCP.
 | `transport/fips-stream.lisp` | Byte streams between cl-fips nodes, the TCP gateway, cl-transport's `:fips` (SBCL only) |
 | `transport/daemon.lisp` | The runnable node: config, identity file, listeners, dialling and redialling peers, `daemon-send` (SBCL only) |
 | `tools/oracle/` | A Rust crate that vendors upstream's Noise and framing code, for interop tests (test tooling only) |
+| `bin/` | `cl-fips-node` (the node) and `test` (the suite) |
 | `scripts/` | The real-node runners |
 | `test/` | The test suite and the real-node driver |
 
@@ -185,19 +193,23 @@ Not yet: IPv6 for anything but TCP.
   are `cl-transport/sockets` too; nothing here needs usocket.
 - **cargo** (Rust), for the oracle. Only the tests need it.
 
-`run-tests.sh` and the launchers look for the pure-CL dependencies at
-`$NATRIUM_DIR`, `$SECP256K1_DIR` and `$CL_TRANSPORT_DIR`, defaulting to `~/natrium`,
-`~/secp256k1-fast` and `~/cl-transport`.
+`bin/test` and `bin/cl-fips-node` find the org's libraries in this repo's parent
+directory, as a workspace checkout has them. The hand-run real-node drivers in `test/`
+look for them at `$NATRIUM_DIR`, `$SECP256K1_DIR` and `$CL_TRANSPORT_DIR`, defaulting
+to `~/natrium`, `~/secp256k1-fast` and `~/cl-transport`.
 
 ## Running the tests
 
 ```sh
-./run-tests.sh                 # the whole suite, with the upstream oracle
-CL_FIPS_NO_ORACLE=1 ./run-tests.sh   # without the oracle; the interop arms skip
+bin/test                       # the whole suite, with the upstream oracle (~20 s)
+CL_FIPS_NO_ORACLE=1 bin/test   # without the oracle; the interop arms skip
 ```
 
-The oracle builds on first use (`cargo build --release` in `tools/oracle/`).
-The suite ends with `N checks, 0 failures` and exits non-zero on any failure.
+`bin/test` runs `(asdf:test-system "cl-fips")` on `$LISP`: the codecs, the protocol,
+the UDP/TCP adapters and the daemon on 127.0.0.1, and `bin/cl-fips-node`'s argument
+handling. The oracle builds on first use (`cargo build --release` in
+`tools/oracle/`, which fetches crates the first time). The suite ends with
+`N checks, 0 failures` and exits non-zero on any failure.
 
 ### Against a real node
 

@@ -1,6 +1,6 @@
 ;;;; mesh-banner.lisp -- TCP over the IPv6 shim to public-mesh nodes: their SSH banners.
 ;;;;
-;;;;   sbcl --script test/mesh-banner.lisp [HOST.fips ...]
+;;;;   $LISP --script test/mesh-banner.lisp [HOST.fips ...]
 ;;;;
 ;;;; Peers with test-us01 (MESH_PEER_ADDR overrides its address, e.g. an impairment
 ;;;; proxy), then reads the first line from port 22 of each host through

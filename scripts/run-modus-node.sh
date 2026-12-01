@@ -20,7 +20,7 @@ ARM=${2:-dial}
 T=${TRANSPORT:-udp}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-modus-node.XXXXXX)
-NODE="$HERE/scripts/cl-fips-node"
+NODE="$HERE/bin/cl-fips-node"
 ECHO_BIN="${ECHO_BIN:-$(dirname "${FIPS_BIN:-/x}")/examples/native-echo}"
 for b in "${FIPS_BIN:-}" "${MODUS_BIN:-}" "$ECHO_BIN"; do
   [ -n "$b" ] && [ -x "$b" ] || { echo "SKIPPED: set FIPS_BIN and MODUS_BIN (and build native-echo)"; exit 0; }

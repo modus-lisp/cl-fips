@@ -20,8 +20,8 @@ if [ -z "${FIPS_BIN:-}" ] || [ ! -x "${FIPS_BIN:-}" ]; then
 fi
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 DIR=$(mktemp -d /tmp/cl-fips-real-node-udp.XXXXXX)
-NODE="$HERE/scripts/cl-fips-node"
-LISP="sbcl --script $HERE/test/daemon-real-node.lisp"
+NODE="$HERE/bin/cl-fips-node"
+RUN="${LISP:-sbcl} --script $HERE/test/daemon-real-node.lisp"
 ECHO_BIN="${ECHO_BIN:-$(dirname "$FIPS_BIN")/examples/native-echo}"
 SEND_BIN="${SEND_BIN:-$(dirname "$FIPS_BIN")/examples/native-send}"
 free_udp() { python3 -I -c 'import socket;s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);s.bind(("127.0.0.1",0));print(s.getsockname()[1])'; }
@@ -121,7 +121,7 @@ for arm in dial accept; do
   fi
   echo "== $arm (node udp 127.0.0.1:$NPORT, daemon udp 127.0.0.1:$LPORT)"
   if [ $arm = accept ]; then
-    timeout $((SECS + 60)) $LISP "$A/lisp.conf" "$NODE_NPUB" "$SECS" > "$A/lisp.log" 2>&1 &
+    timeout $((SECS + 60)) $RUN "$A/lisp.conf" "$NODE_NPUB" "$SECS" > "$A/lisp.log" 2>&1 &
     LP=$!
     i=0; until grep -q LISTENING "$A/lisp.log" 2>/dev/null || [ $i -ge 300 ]; do sleep 0.2; i=$((i+1)); done
   fi
@@ -130,7 +130,7 @@ for arm in dial accept; do
   i=0; until grep -q "UDP receive loop starting" "$A/node.log" || [ $i -ge 50 ]; do sleep 0.2; i=$((i+1)); done
   start_helpers "$A"
   if [ $arm = dial ]; then
-    timeout $((SECS + 60)) $LISP "$A/lisp.conf" "$NODE_NPUB" "$SECS" > "$A/lisp.log" 2>&1 || fail=1
+    timeout $((SECS + 60)) $RUN "$A/lisp.conf" "$NODE_NPUB" "$SECS" > "$A/lisp.log" 2>&1 || fail=1
   else
     wait $LP || fail=1
   fi

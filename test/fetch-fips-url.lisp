@@ -1,6 +1,6 @@
 ;;;; fetch-fips-url.lisp -- fetch an http://<npub>.fips/ URL over the PUBLIC test mesh.
 ;;;;
-;;;;   sbcl --script test/fetch-fips-url.lisp [URL] [log]
+;;;;   $LISP --script test/fetch-fips-url.lisp [URL] [log]
 ;;;;
 ;;;; Peers with test-us01.fips.network (UDP 2121, admits any npub), then seal GETs URL
 ;;;; through cl-transport :fips -- cl-transport/tcp over the IPv6 shim to the node itself.

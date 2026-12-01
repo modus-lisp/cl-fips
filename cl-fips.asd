@@ -31,7 +31,8 @@
                              (:file "ipv6-shim")
                              (:file "link")
                              (:file "node"))))
-  :in-order-to ((test-op (test-op "cl-fips/test"))))
+  ;; the whole suite, sockets and daemon included, is cl-fips/transport-test's
+  :in-order-to ((test-op (test-op "cl-fips/transport-test"))))
 
 (defsystem "cl-fips/test"
   :description "Wire-codec tests, and Noise IK interop tests against the upstream Rust oracle."
@@ -49,7 +50,9 @@
                              (:file "lookup-test")
                              (:file "review-test")
                              (:file "link-test"))))
-  :perform (test-op (o c) (uiop:symbol-call '#:cl-fips.test '#:run-all)))
+  ;; RUN-ALL returns NIL on a failure, and test-op ignores what PERFORM returns: signal.
+  :perform (test-op (o c) (unless (uiop:symbol-call '#:cl-fips.test '#:run-all)
+                            (error "cl-fips: test failures"))))
 
 ;;; The host adapters: UDP and TCP links over cl-transport/sockets (sb-bsd-sockets:
 ;;; SBCL and hosted modus alike).  Nothing in src/ depends on them.
@@ -76,4 +79,9 @@
 (defsystem "cl-fips/transport-test"
   :description "FMP over real TCP against the upstream Rust oracle."
   :depends-on ("cl-fips/test" "cl-fips/transport" "cl-fips/daemon")
-  :components ((:module "test" :serial t :components ((:file "tcp-test") (:file "udp-test") (:file "daemon-test")))))
+  :components ((:module "test" :serial t :components ((:file "tcp-test") (:file "udp-test") (:file "daemon-test")
+                                                      (:file "cli-test"))))   ; bin/cl-fips-node's arguments
+  ;; Each signals an error on a failure: test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (unless (uiop:symbol-call '#:cl-fips.test '#:run-all)
+                            (error "cl-fips: test failures"))
+                          (uiop:symbol-call '#:cl-fips.cli-test '#:run)))

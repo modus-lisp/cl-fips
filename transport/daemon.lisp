@@ -21,7 +21,7 @@
 ;;;;
 ;;;; A program uses it as a library (MAKE-DAEMON, DAEMON-STEP or DAEMON-RUN,
 ;;;; DAEMON-SEND, an event hook), or runs it as a process with
-;;;; scripts/cl-fips-node.
+;;;; bin/cl-fips-node.
 
 (defpackage #:cl-fips.daemon
   (:use #:common-lisp)
@@ -29,7 +29,7 @@
            #:daemon-node #:daemon-npub #:daemon-udp-port #:daemon-tcp-port
            #:daemon-send #:daemon-peer-up-p #:daemon-on-event #:daemon-stopping
            #:load-config #:load-or-create-identity #:write-identity
-           #:format-event #:main))
+           #:format-event #:main #:usage))
 
 (in-package #:cl-fips.daemon)
 
@@ -557,29 +557,55 @@
          :queued)))))
 
 ;;; --- the command line ------------------------------------------------------------
+;;;
+;;; MAIN takes the argument list and RETURNS an exit code; it never quits.  bin/cl-fips-node
+;;; quits with what it returns, and the tests call it in the image -- which is also how a
+;;; Lisp machine with no shell runs it: (cl-fips.daemon:main '("--help")).
+
+(defun usage (stream)
+  (format stream "usage: cl-fips-node keygen FILE | npub FILE | run CONFIG
+
+Run a FIPS node.  keygen writes a new identity (an nsec, mode 0600) to FILE and its
+npub to FILE.pub, and prints the npub; it never overwrites FILE.  npub prints the npub
+of the identity in FILE.  run starts the node CONFIG describes (a Lisp plist; see the
+README) and runs it until interrupted.
+
+options:
+  -h, --help   this text
+
+environment:
+  LISP         the Lisp bin/cl-fips-node runs on (default: sbcl)
+"))
+
+(defun npub-of (kp) (cl-fips:npub-encode (secp256k1-fast.ecdh:keypair-public-bytes kp)))
 
 (defun main (args)
-  "scripts/cl-fips-node: run CONFIG | keygen FILE | npub FILE."
-  (flet ((usage () (format *error-output* "usage: cl-fips-node run CONFIG | keygen FILE | npub FILE~%")
-           (sb-ext:exit :code 2)))
+  "bin/cl-fips-node: keygen FILE | npub FILE | run CONFIG.  Returns an exit code."
+  (let ((cmd (first args)) (file (second args)))
     (cond
-      ((and (= (length args) 2) (string= (first args) "keygen"))
-       (if (probe-file (second args))
-           (progn (format *error-output* "~a exists; not overwriting it~%" (second args))
-                  (sb-ext:exit :code 1))
-           (let ((kp (cl-fips:generate-keypair)))
-             (write-identity (second args) kp)
-             (format t "~a~%" (cl-fips:npub-encode (secp256k1-fast.ecdh:keypair-public-bytes kp))))))
-      ((and (= (length args) 2) (string= (first args) "npub"))
-       (unless (probe-file (second args))
-         (format *error-output* "~a: no such key file~%" (second args))
-         (sb-ext:exit :code 1))
-       (let ((kp (load-or-create-identity (second args))))
-         (format t "~a~%" (cl-fips:npub-encode (secp256k1-fast.ecdh:keypair-public-bytes kp)))))
-      ((and (= (length args) 2) (string= (first args) "run"))
-       (let ((d (make-daemon (load-config (second args)))))
-         (daemon-start d)
-         (handler-case (daemon-run d)
-           (#+sbcl sb-sys:interactive-interrupt #-sbcl serious-condition () nil))
-         (daemon-stop d)))
-      (t (usage)))))
+      ((intersection args '("-h" "--help") :test #'string=)
+       (usage *standard-output*) 0)
+      ((not (and (= (length args) 2) (member cmd '("keygen" "npub" "run") :test #'string=)))
+       (format *error-output* "cl-fips-node: expected keygen FILE, npub FILE or run CONFIG, got ~{~s~^ ~}~%~%" args)
+       (usage *error-output*) 2)
+      (t
+       (handler-case
+           (cond
+             ((string= cmd "keygen")
+              (if (probe-file file)
+                  (progn (format *error-output* "cl-fips-node: ~a exists; not overwriting it~%" file) 1)
+                  (let ((kp (cl-fips:generate-keypair)))
+                    (write-identity file kp)
+                    (format t "~a~%" (npub-of kp)) 0)))
+             ((string= cmd "npub")
+              (if (probe-file file)
+                  (progn (format t "~a~%" (npub-of (load-or-create-identity file))) 0)
+                  (progn (format *error-output* "cl-fips-node: ~a: no such key file~%" file) 1)))
+             (t
+              (let ((d (make-daemon (load-config file))))
+                (daemon-start d)
+                (handler-case (daemon-run d)
+                  (#+sbcl sb-sys:interactive-interrupt #-sbcl serious-condition () nil))
+                (daemon-stop d)
+                0)))
+         (error (e) (format *error-output* "cl-fips-node: ~a~%" e) 1))))))
